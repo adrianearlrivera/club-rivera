@@ -1,11 +1,23 @@
 import { jazzAudio } from '../audio/jazz';
 import type { Card, PrivatePlayerState, PublicTableState, ServerMessage } from '../shared/types';
 
-const CHIP_META: Record<number, { fill: string; rim: string; shade: string; stripe: string }> = {
-  10:  { fill: '#c92a2a', rim: '#ff8787', shade: '#8c1818', stripe: '#faf3df' },
-  25:  { fill: '#1971c2', rim: '#74c0fc', shade: '#0f4c8a', stripe: '#faf3df' },
-  100: { fill: '#26262a', rim: '#6b6b73', shade: '#121216', stripe: '#ffd43b' },
-  500: { fill: '#d99b00', rim: '#ffe066', shade: '#996500', stripe: '#140504' }
+interface ChipMeta {
+  top: string;
+  side: string;
+  groove: string;
+  stripe: string;
+  label: string;
+}
+
+// Exact vibrant 3/4 cylindrical pixel poker chip palette matching the reference arc
+const CHIP_META: Record<number, ChipMeta> = {
+  1:   { top: '#d92626', side: '#8a1414', groove: '#520a0a', stripe: '#c99696', label: '1' },
+  5:   { top: '#f58a07', side: '#a15508', groove: '#613104', stripe: '#d4b08a', label: '5' },
+  10:  { top: '#f2d61d', side: '#998614', groove: '#5c500a', stripe: '#d6cc8d', label: '10' },
+  20:  { top: '#2563eb', side: '#163175', groove: '#0b1a42', stripe: '#93b4f5', label: '20' },
+  100: { top: '#22c55e', side: '#166e3a', groove: '#0b3d20', stripe: '#91d9ab', label: '100' },
+  200: { top: '#7c3aed', side: '#421d85', groove: '#240e4d', stripe: '#b99af5', label: '200' },
+  500: { top: '#e828d8', side: '#8c1882', groove: '#520b4c', stripe: '#e89ce2', label: '500' }
 };
 
 const AVATAR_SVGS = [
@@ -15,70 +27,129 @@ const AVATAR_SVGS = [
   `<svg width="32" height="32" viewBox="0 0 8 8"><rect width="8" height="8" fill="#1e4d36"/><rect x="1" y="1" width="2" height="2" fill="#51cf66"/><rect x="5" y="1" width="2" height="2" fill="#51cf66"/><rect x="1" y="2" width="1" height="1" fill="#09090b"/><rect x="6" y="2" width="1" height="1" fill="#09090b"/><rect x="1" y="3" width="6" height="4" fill="#2f9e44"/><rect x="2" y="5" width="4" height="1" fill="#09090b"/><rect x="2" y="6" width="4" height="2" fill="#b2f2bb"/></svg>`
 ];
 
-function renderPixelChipBrick(sx: number, y: number, c: { fill: string; rim: string; shade: string; stripe: string }, isTop: boolean): string {
-  return `
-    <rect x="${sx + 1}" y="${y}" width="14" height="1" fill="#09090b"/>
-    <rect x="${sx + 1}" y="${y + 5}" width="14" height="1" fill="#09090b"/>
-    <rect x="${sx}" y="${y + 1}" width="1" height="4" fill="#09090b"/>
-    <rect x="${sx + 15}" y="${y + 1}" width="1" height="4" fill="#09090b"/>
-    <rect x="${sx + 1}" y="${y + 1}" width="14" height="1" fill="${c.rim}"/>
-    <rect x="${sx + 1}" y="${y + 2}" width="14" height="2" fill="${c.fill}"/>
-    <rect x="${sx + 1}" y="${y + 4}" width="14" height="1" fill="${c.shade}"/>
-    <rect x="${sx + 2}" y="${y + 1}" width="2" height="3" fill="${c.stripe}"/>
-    <rect x="${sx + 7}" y="${y + 1}" width="2" height="3" fill="${c.stripe}"/>
-    <rect x="${sx + 12}" y="${y + 1}" width="2" height="3" fill="${c.stripe}"/>
-    ${isTop ? `<rect x="${sx + 4}" y="${y + 1}" width="2" height="1" fill="#ffffff" opacity="0.55"/>` : ''}
-  `;
-}
-
-function chipStackSvg(denom: number, count: number): string {
+/**
+ * 3/4 Top-Down Cylindrical Pixel-Art Chip Stack SVG (exact match to reference!)
+ */
+function chipStackSvg(denom: number, count: number, widthPx = 42): string {
   const c = CHIP_META[denom] ?? CHIP_META[100];
   const n = Math.max(1, Math.min(count, 6));
-  const baseBottomY = (n - 1) * 5;
-  const h = baseBottomY + 8;
-  let bricks = `
-    <rect x="1" y="${baseBottomY + 5}" width="14" height="2" fill="#09090b" opacity="0.45"/>
-    <rect x="3" y="${baseBottomY + 6}" width="10" height="1" fill="#09090b" opacity="0.3"/>
-  `;
-  for (let i = 0; i < n; i++) {
-    const y = (n - 1 - i) * 5;
-    const sx = i % 2;
-    bricks += renderPixelChipBrick(sx, y, c, i === n - 1);
+  const step = 3;
+  const totalH = 15 + (n - 1) * step + 3;
+  let layers = '';
+
+  // Draw stacked cylindrical discs from bottom to top
+  for (let i = n - 1; i >= 0; i--) {
+    const sy = 11 + i * step;
+    layers += `
+      <rect x="0" y="${sy}" width="16" height="3" fill="${c.side}"/>
+      <rect x="1" y="${sy + 2}" width="14" height="2" fill="${c.side}"/>
+      <rect x="3" y="${sy + 3}" width="10" height="1" fill="${c.side}"/>
+      <rect x="5" y="${sy + 4}" width="6" height="1" fill="${c.groove}"/>
+      <rect x="2" y="${sy}" width="2" height="3" fill="${c.stripe}"/>
+      <rect x="7" y="${sy + 1}" width="2" height="3" fill="${c.stripe}"/>
+      <rect x="12" y="${sy}" width="2" height="3" fill="${c.stripe}"/>
+      <rect x="1" y="${sy + 2}" width="14" height="1" fill="${c.groove}"/>
+    `;
   }
-  const wPx = 32;
-  const hPx = Math.round((h / 17) * wPx);
-  return `<svg width="${wPx}" height="${hPx}" viewBox="0 0 17 ${h}" shape-rendering="crispEdges">${bricks}</svg>`;
+
+  // Top circular pixel chip face
+  const topFace = `
+    <rect x="4" y="0" width="8" height="14" fill="${c.top}"/>
+    <rect x="2" y="1" width="12" height="12" fill="${c.top}"/>
+    <rect x="1" y="2" width="14" height="10" fill="${c.top}"/>
+    <rect x="0" y="4" width="16" height="6" fill="${c.top}"/>
+    <!-- Alternating white rim dashes -->
+    <rect x="7" y="0" width="2" height="2" fill="#ffffff"/>
+    <rect x="7" y="12" width="2" height="2" fill="#ffffff"/>
+    <rect x="0" y="6" width="2" height="2" fill="#ffffff"/>
+    <rect x="14" y="6" width="2" height="2" fill="#ffffff"/>
+    <rect x="2" y="2" width="2" height="2" fill="#ffffff"/>
+    <rect x="12" y="2" width="2" height="2" fill="#ffffff"/>
+    <rect x="2" y="10" width="2" height="2" fill="#ffffff"/>
+    <rect x="12" y="10" width="2" height="2" fill="#ffffff"/>
+    <!-- White inner circle -->
+    <rect x="4" y="3" width="8" height="8" fill="#ffffff"/>
+    <rect x="3" y="4" width="10" height="6" fill="#ffffff"/>
+    <!-- Crisp black denomination number -->
+    <text x="8" y="8.8" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="900" font-size="${c.label.length >= 3 ? '4.4' : '5.6'}" fill="#09090b">${c.label}</text>
+  `;
+
+  const hPx = Math.round((totalH / 16) * widthPx);
+  return `<svg width="${widthPx}" height="${hPx}" viewBox="0 0 16 ${totalH}" shape-rendering="crispEdges" style="display:block; filter:drop-shadow(0 2px 0 rgba(0,0,0,0.45));">${layers}${topFace}</svg>`;
 }
 
-function renderChipPile(amount: number): string {
+function renderChipPile(amount: number, widthPx = 30): string {
   let rem = Math.max(0, amount);
   const towers: string[] = [];
-  for (const d of [500, 100, 25, 10]) {
+  for (const d of [500, 200, 100, 20, 10, 5, 1]) {
     const n = Math.floor(rem / d);
     if (n > 0) {
-      towers.push(chipStackSvg(d, n));
+      towers.push(chipStackSvg(d, n, widthPx));
       rem -= n * d;
+      if (towers.length >= 4) break;
     }
   }
-  if (towers.length === 0 && amount > 0) towers.push(chipStackSvg(10, 1));
+  if (towers.length === 0 && amount > 0) towers.push(chipStackSvg(10, 1, widthPx));
   return `<div style="display:flex; align-items:flex-end; gap:3px;">${towers.join('')}</div>`;
 }
 
-function renderChipTapButton(denom: number): string {
-  const c = CHIP_META[denom] ?? CHIP_META[100];
-  const miniStack = `
-    <rect x="1" y="11" width="14" height="2" fill="#09090b" opacity="0.5"/>
-    <rect x="3" y="12" width="10" height="1" fill="#09090b" opacity="0.35"/>
-    ${renderPixelChipBrick(0, 6, c, false)}
-    ${renderPixelChipBrick(1, 1, c, true)}
-  `;
+/**
+ * Glossy Red Pixel Arcade Dome ALL-IN Button (matching reference top-right!)
+ */
+function renderAllInDomeButton(): string {
   return `
-    <button data-chip="${denom}" style="background:none; border:none; padding:2px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px;">
-      <svg width="54" height="42" viewBox="0 0 17 14" shape-rendering="crispEdges" style="filter:drop-shadow(2px 3px 0 #09090b);">
-        ${miniStack}
+    <button id="btn-allin-dome" title="ALL-IN!" style="background:none; border:none; padding:0; cursor:pointer; transition:transform 50ms steps(2);" onmousedown="this.style.transform='translateY(2px)'" onmouseup="this.style.transform=''" onmouseleave="this.style.transform=''">
+      <svg width="64" height="50" viewBox="0 0 24 19" shape-rendering="crispEdges" style="display:block; filter:drop-shadow(0 3px 0 rgba(0,0,0,0.55));">
+        <!-- Metallic grey rim base -->
+        <rect x="2" y="13" width="20" height="4" fill="#3a3d45"/>
+        <rect x="4" y="16" width="16" height="2" fill="#23252b"/>
+        <rect x="3" y="14" width="18" height="2" fill="#6e7380"/>
+        <rect x="5" y="16" width="14" height="1" fill="#8b91a0"/>
+        <!-- Dark red dome lower rim -->
+        <rect x="2" y="9" width="20" height="5" fill="#990f18"/>
+        <rect x="3" y="13" width="18" height="2" fill="#750910"/>
+        <!-- Bright red dome body -->
+        <rect x="3" y="4" width="18" height="8" fill="#e01e26"/>
+        <rect x="5" y="2" width="14" height="11" fill="#e01e26"/>
+        <rect x="7" y="1" width="10" height="12" fill="#e01e26"/>
+        <!-- Glossy specular pixel highlight -->
+        <rect x="7" y="2" width="6" height="1" fill="#ff6b6b"/>
+        <rect x="5" y="3" width="3" height="1" fill="#ff6b6b"/>
+        <rect x="4" y="4" width="2" height="2" fill="#ff8787"/>
+        <!-- Bold white ALL-IN pixel text -->
+        <text x="12" y="10.2" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="900" font-size="4.6" fill="#ffffff" letter-spacing="0.2">ALL-IN</text>
       </svg>
-      <span style="font-size:11px; font-weight:900; color:#ffd43b; background:#09090b; border:2px solid ${c.rim}; padding:1px 6px; box-shadow:2px 2px 0 #09090b;">+$${denom}</span>
     </button>
+  `;
+}
+
+/**
+ * Semicircle Arc of Tappable 3/4 Cylindrical Chip Stacks + Red ALL-IN Dome Button!
+ */
+function renderChipArcTray(): string {
+  const denoms: { d: number; yOffset: number }[] = [
+    { d: 10,  yOffset: 16 },
+    { d: 20,  yOffset: 4 },
+    { d: 100, yOffset: 0 },
+    { d: 200, yOffset: 4 },
+    { d: 500, yOffset: 16 }
+  ];
+
+  return `
+    <div style="position:relative; padding:6px 4px 16px; background:radial-gradient(circle at 50% 85%, rgba(168,230,184,0.16) 0%, rgba(17,89,53,0) 68%);">
+      <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:4px;">
+        <div style="display:flex; align-items:flex-start; justify-content:space-around; flex:1; gap:2px;">
+          ${denoms.map(({ d, yOffset }) => `
+            <button data-chip="${d}" style="background:none; border:none; padding:0; margin-top:${yOffset}px; cursor:pointer; transition:transform 50ms steps(2);" onmousedown="this.style.transform='translateY(3px)'" onmouseup="this.style.transform=''" onmouseleave="this.style.transform=''">
+              ${chipStackSvg(d, 4, 44)}
+            </button>
+          `).join('')}
+        </div>
+        <div style="margin-bottom:4px; shrink:0;">
+          ${renderAllInDomeButton()}
+        </div>
+      </div>
+    </div>
   `;
 }
 
@@ -218,14 +289,14 @@ export function mountPhoneView(root: HTMLElement, roomCode: string): () => void 
         <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:8px; padding:10px 12px; background:#0b3b22; border:3px solid #d4a017;">
           <div style="display:flex; flex-direction:column; gap:4px;">
             <span style="font-size:11px; font-weight:800; color:#a8e6b8;">YOUR CHIPS ($${Math.max(0, (me?.chips ?? 0) - betTotal)})</span>
-            ${renderChipPile(Math.max(0, (me?.chips ?? 0) - betTotal))}
+            ${renderChipPile(Math.max(0, (me?.chips ?? 0) - betTotal), 28)}
           </div>
           <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
             <div style="display:flex; align-items:center; gap:6px;">
               <span style="font-size:11px; font-weight:800; color:#ffd43b;">IN BET ($${betTotal})</span>
               ${betTotal > 0 ? `<button id="clear-bet" style="padding:1px 6px; background:#c92a2a; color:#faf3df; border:2px solid #09090b; font-weight:800; cursor:pointer;">✕</button>` : ''}
             </div>
-            ${betTotal > 0 ? renderChipPile(betTotal) : `<span style="font-size:11px; color:#a8e6b8;">POT $${table?.pot ?? 0}</span>`}
+            ${betTotal > 0 ? renderChipPile(betTotal, 28) : `<span style="font-size:11px; color:#a8e6b8;">POT $${table?.pot ?? 0}</span>`}
           </div>
         </div>
 
@@ -246,7 +317,7 @@ export function mountPhoneView(root: HTMLElement, roomCode: string): () => void 
               <div style="font-size:12px; font-weight:800; color:${me?.isWinner ? '#51cf66' : '#f5d78e'};">
                 ${me?.isWinner ? '★ YOU SCOOPED THE POT! ★' : 'SHOWDOWN COMPLETE'}
               </div>
-              ${renderChipPile(me?.chips ?? 0)}
+              ${renderChipPile(me?.chips ?? 0, 34)}
               <div style="font-size:15px; font-weight:800; color:#ffd43b;">
                 ${table.showdown?.winners.map(w => `${w.name} WON $${w.amount} (${w.handName})`).join(' • ') ?? ''}
               </div>
@@ -287,7 +358,7 @@ export function mountPhoneView(root: HTMLElement, roomCode: string): () => void 
             </div>
           ` : ''}
 
-          <div id="peek-zone" style="cursor:pointer; padding:14px; background:#0d472a; border:3px solid ${cardsRevealed ? '#ffd43b' : '#09090b'}; box-shadow:3px 3px 0 #09090b; display:flex; flex-direction:column; align-items:center; gap:8px;">
+          <div id="peek-zone" style="cursor:pointer; padding:12px; background:#0d472a; border:3px solid ${cardsRevealed ? '#ffd43b' : '#09090b'}; box-shadow:3px 3px 0 #09090b; display:flex; flex-direction:column; align-items:center; gap:8px;">
             <div style="display:flex; justify-content:center; gap:14px;">
               ${cardsRevealed && you?.holeCards.length === 2
                 ? renderCardHtml(you.holeCards[0]) + renderCardHtml(you.holeCards[1])
@@ -300,19 +371,17 @@ export function mountPhoneView(root: HTMLElement, roomCode: string): () => void 
             ${cardsRevealed && you?.handHint ? `<span style="font-size:11px; color:#51cf66; font-weight:800;">HAND: ${you.handHint.toUpperCase()}</span>` : ''}
           </div>
 
-          <!-- Betting Dock -->
+          <!-- Betting Dock with Semicircle Cylindrical Chip Arc + Red Dome ALL-IN -->
           ${isMyTurn ? `
-            <div style="display:flex; flex-direction:column; gap:10px; padding-top:8px; border-top:2px solid #0b3b22;">
-              <div style="display:flex; justify-content:space-around;">
-                ${[10, 25, 100, 500].map(d => renderChipTapButton(d)).join('')}
-              </div>
+            <div style="display:flex; flex-direction:column; gap:8px; padding-top:4px; border-top:2px solid #0b3b22;">
+              ${renderChipArcTray()}
               <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
                 <button id="btn-fold" class="arcade-btn" style="padding:12px 6px; background:#c92a2a; color:#faf3df; font-size:12px;">FOLD</button>
                 <button id="btn-call" class="arcade-btn" style="padding:12px 6px; background:#faf3df; color:#09090b; font-size:12px;">
                   ${toCall === 0 ? 'CHECK' : `CALL $${Math.min(toCall, me?.chips ?? 0)}`}
                 </button>
-                <button id="btn-raise" class="arcade-btn" style="padding:12px 6px; background:#ffd43b; color:#09090b; font-size:12px;">
-                  ${betTotal > 0 ? `BET $${betTotal}` : 'ALL-IN'}
+                <button id="btn-raise" class="arcade-btn" style="padding:12px 6px; background:#ffd43b; color:#09090b; font-size:12px;" ${betTotal === 0 ? 'disabled' : ''}>
+                  ${betTotal > 0 ? `BET $${betTotal}` : 'TAP CHIPS'}
                 </button>
               </div>
             </div>
@@ -329,7 +398,6 @@ export function mountPhoneView(root: HTMLElement, roomCode: string): () => void 
       </div>
     `;
 
-    // Wire events
     root.querySelector('#clear-bet')?.addEventListener('click', () => {
       betChips = [];
       render();
@@ -361,6 +429,12 @@ export function mountPhoneView(root: HTMLElement, roomCode: string): () => void 
       });
     });
 
+    root.querySelector('#btn-allin-dome')?.addEventListener('click', () => {
+      betChips = [];
+      jazzAudio.playSfx('tension');
+      send({ type: 'action', action: 'allin' });
+    });
+
     root.querySelector('#btn-fold')?.addEventListener('click', () => {
       betChips = [];
       send({ type: 'action', action: 'fold' });
@@ -372,10 +446,8 @@ export function mountPhoneView(root: HTMLElement, roomCode: string): () => void 
     root.querySelector('#btn-raise')?.addEventListener('click', () => {
       if (betTotal > 0) {
         send({ type: 'action', action: 'raise', amount: betTotal });
-      } else {
-        send({ type: 'action', action: 'allin' });
+        betChips = [];
       }
-      betChips = [];
     });
   }
 

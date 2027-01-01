@@ -1,14 +1,25 @@
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
 import type { Card, DealerMood } from '../shared/types';
 
-export const CHIP_COLORS: Record<number, { fill: number; rim: number; shade: number; stripe: number }> = {
-  10:  { fill: 0xc92a2a, rim: 0xff8787, shade: 0x8c1818, stripe: 0xfaf3df },
-  25:  { fill: 0x1971c2, rim: 0x74c0fc, shade: 0x0f4c8a, stripe: 0xfaf3df },
-  100: { fill: 0x26262a, rim: 0x6b6b73, shade: 0x121216, stripe: 0xffd43b },
-  500: { fill: 0xd99b00, rim: 0xffe066, shade: 0x996500, stripe: 0x140504 }
+export interface ChipPalette {
+  top: number;
+  side: number;
+  groove: number;
+  stripe: number;
+  label: string;
+}
+
+// Vibrant classic 3/4 pixel poker chip palette matching the reference arc
+export const CHIP_COLORS: Record<number, ChipPalette> = {
+  1:   { top: 0xd92626, side: 0x8a1414, groove: 0x520a0a, stripe: 0xc99696, label: '1' },
+  5:   { top: 0xf58a07, side: 0xa15508, groove: 0x613104, stripe: 0xd4b08a, label: '5' },
+  10:  { top: 0xf2d61d, side: 0x998614, groove: 0x5c500a, stripe: 0xd6cc8d, label: '10' },
+  20:  { top: 0x2563eb, side: 0x163175, groove: 0x0b1a42, stripe: 0x93b4f5, label: '20' },
+  100: { top: 0x22c55e, side: 0x166e3a, groove: 0x0b3d20, stripe: 0x91d9ab, label: '100' },
+  200: { top: 0x7c3aed, side: 0x421d85, groove: 0x240e4d, stripe: 0xb99af5, label: '200' },
+  500: { top: 0xe828d8, side: 0x8c1882, groove: 0x520b4c, stripe: 0xe89ce2, label: '500' }
 };
 
-// Helper to draw crisp pixel blocks on a PixiJS Graphics object
 function px(g: Graphics, x: number, y: number, w: number, h: number, color: number, scale: number) {
   g.rect(x * scale, y * scale, w * scale, h * scale).fill(color);
 }
@@ -20,26 +31,21 @@ export function createDealerBotSprite(mood: DealerMood, scale = 4): Container {
   const container = new Container();
   const g = new Graphics();
 
-  // Antenna
   px(g, 12, 0, 2, 1, 0xffd43b, scale);
   px(g, 12, 1, 2, 2, 0xb8a88a, scale);
 
-  // Green Casino Dealer Visor
   px(g, 5, 2, 16, 1, 0x51cf66, scale);
   px(g, 4, 3, 18, 2, 0x2b8a3e, scale);
   px(g, 3, 4, 20, 1, 0x09090b, scale);
 
-  // Retro Beige CRT Monitor Shell
   px(g, 3, 5, 1, 11, 0x09090b, scale);
   px(g, 22, 5, 1, 11, 0x09090b, scale);
   px(g, 4, 5, 18, 11, 0xe6dcc3, scale);
   px(g, 20, 5, 2, 11, 0xc2b495, scale);
   px(g, 4, 16, 18, 1, 0x09090b, scale);
 
-  // Dark CRT Screen Glass
   px(g, 6, 6, 14, 9, 0x0b1f13, scale);
 
-  // Expressive Pixel Face by Mood
   if (mood === 'welcome') {
     px(g, 8, 8, 2, 1, 0x51cf66, scale);
     px(g, 7, 9, 1, 1, 0x51cf66, scale);
@@ -66,7 +72,6 @@ export function createDealerBotSprite(mood: DealerMood, scale = 4): Container {
     px(g, 12, 11, 2, 1, 0xffd43b, scale);
     px(g, 14, 12, 2, 1, 0xffd43b, scale);
   } else {
-    // Win: golden star/dollar eyes + grin
     px(g, 8, 7, 1, 4, 0xffd43b, scale);
     px(g, 7, 8, 3, 1, 0xffd43b, scale);
     px(g, 7, 10, 3, 1, 0xffd43b, scale);
@@ -77,10 +82,8 @@ export function createDealerBotSprite(mood: DealerMood, scale = 4): Container {
     px(g, 10, 12, 6, 1, 0x09090b, scale);
   }
 
-  // Power LED
   px(g, 20, 14, 1, 1, 0xff4d4d, scale);
 
-  // Tuxedo Shoulders & Crisp Shirt
   px(g, 4, 17, 18, 8, 0x09090b, scale);
   px(g, 5, 18, 16, 7, 0x201c1a, scale);
   px(g, 9, 17, 8, 8, 0xfaf3df, scale);
@@ -96,7 +99,6 @@ export function createDealerBotSprite(mood: DealerMood, scale = 4): Container {
   px(g, 12, 18, 2, 3, 0xff8787, scale);
   px(g, 12, 19, 2, 1, 0xc92a2a, scale);
 
-  // Gold Vest Buttons
   px(g, 12, 23, 2, 1, 0xffd43b, scale);
   px(g, 6, 21, 1, 1, 0xffd43b, scale);
   px(g, 19, 21, 1, 1, 0xffd43b, scale);
@@ -117,11 +119,9 @@ export function createCardSprite(
   const container = new Container();
   const g = new Graphics();
 
-  // Drop shadow
   g.rect(4, 4, w, h).fill({ color: 0x09090b, alpha: 0.7 });
 
   if (!card) {
-    // Ornate red checkered card back
     g.rect(0, 0, w, h).fill(0x09090b);
     g.rect(3, 3, w - 6, h - 6).fill(0xf5d78e);
     g.rect(6, 6, w - 12, h - 12).fill(0x7a121a);
@@ -137,7 +137,6 @@ export function createCardSprite(
     return container;
   }
 
-  // Face-up card
   const borderCol = opts.highlight ? 0xffd43b : 0x09090b;
   if (opts.highlight) {
     g.rect(-3, -3, w + 6, h + 6).fill({ color: 0xffd43b, alpha: 0.45 });
@@ -179,63 +178,100 @@ export function createCardSprite(
 }
 
 /**
- * 2D Stacked Pixel-Art Poker Chip Pile (breaks amount into visual towers of $500/$100/$25/$10 chips)
+ * Draw a single 3/4 cylindrical pixel-art poker chip stack (matching the classic retro arc style)
+ */
+function createCylinderChipTower(denom: number, count: number, scale: number): Container {
+  const c = CHIP_COLORS[denom] ?? CHIP_COLORS[100];
+  const tower = new Container();
+  const g = new Graphics();
+  const discs = Math.max(1, Math.min(count, 6));
+  const stepH = 3; // 3 logical pixels per stacked chip side
+  const topY = -(discs - 1) * stepH;
+
+  // Draw stacked cylindrical sides from bottom up so upper discs overlap cleanly
+  for (let i = 0; i < discs; i++) {
+    const sy = 12 - i * stepH; // bottom rim of chip i
+    // Rounded bottom cylinder silhouette (16px wide)
+    px(g, 0, sy, 16, 3, c.side, scale);
+    px(g, 1, sy + 2, 14, 2, c.side, scale);
+    px(g, 3, sy + 3, 10, 1, c.side, scale);
+    px(g, 5, sy + 4, 6, 1, c.groove, scale);
+    // Vertical casino edge stripes down the side
+    px(g, 2, sy, 2, 3, c.stripe, scale);
+    px(g, 7, sy + 1, 2, 3, c.stripe, scale);
+    px(g, 12, sy, 2, 3, c.stripe, scale);
+    // Crisp dark groove line separating chips
+    px(g, 1, sy + 2, 14, 1, c.groove, scale);
+  }
+
+  // Draw top circular 16x14 pixel chip face (white + colored dashed rim + white center)
+  const ty = topY;
+  // Outer circular silhouette (base chip color)
+  px(g, 4, ty + 0, 8, 14, c.top, scale);
+  px(g, 2, ty + 1, 12, 12, c.top, scale);
+  px(g, 1, ty + 2, 14, 10, c.top, scale);
+  px(g, 0, ty + 4, 16, 6, c.top, scale);
+
+  // White alternating rim dashes around the circle (N, S, E, W, NE, NW, SE, SW)
+  px(g, 7, ty + 0, 2, 2, 0xffffff, scale);  // Top
+  px(g, 7, ty + 12, 2, 2, 0xffffff, scale); // Bottom
+  px(g, 0, ty + 6, 2, 2, 0xffffff, scale);  // Left
+  px(g, 14, ty + 6, 2, 2, 0xffffff, scale); // Right
+  px(g, 2, ty + 2, 2, 2, 0xffffff, scale);  // NW
+  px(g, 12, ty + 2, 2, 2, 0xffffff, scale); // NE
+  px(g, 2, ty + 10, 2, 2, 0xffffff, scale); // SW
+  px(g, 12, ty + 10, 2, 2, 0xffffff, scale);// SE
+
+  // Crisp White Inner Circle
+  px(g, 4, ty + 3, 8, 8, 0xffffff, scale);
+  px(g, 3, ty + 4, 10, 6, 0xffffff, scale);
+
+  tower.addChild(g);
+
+  // Denomination number in crisp black right inside the white circle
+  const label = new Text({
+    text: c.label,
+    style: new TextStyle({
+      fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
+      fontSize: Math.max(8, Math.round((c.label.length >= 3 ? 4.3 : 5.4) * scale)),
+      fontWeight: 'bold',
+      fill: 0x09090b
+    })
+  });
+  label.anchor.set(0.5);
+  label.position.set(8 * scale, (ty + 7) * scale);
+  tower.addChild(label);
+
+  return tower;
+}
+
+/**
+ * 3/4 Top-Down Pixel Poker Chip Pile (breaks amount into vibrant cylindrical chip towers)
  */
 export function createChipPileSprite(amount: number, compact = false): Container {
   const container = new Container();
   let rem = Math.max(0, amount);
   const towers: { denom: number; count: number }[] = [];
-  for (const denom of [500, 100, 25, 10]) {
+
+  for (const denom of [500, 200, 100, 20, 10, 5, 1]) {
     const n = Math.floor(rem / denom);
     if (n > 0) {
       towers.push({ denom, count: Math.min(n, compact ? 4 : 6) });
       rem -= n * denom;
+      if (towers.length >= (compact ? 3 : 5)) break;
     }
   }
   if (towers.length === 0 && amount > 0) towers.push({ denom: 10, count: 1 });
 
-  const scale = compact ? 1.5 : 2;
-  let offsetX = 0;
+  const scale = compact ? 1.5 : 2.1;
+  const towerW = 16 * scale;
+  const gap = Math.round(2 * scale);
 
-  for (const t of towers) {
-    const c = CHIP_COLORS[t.denom] ?? CHIP_COLORS[100];
-    const g = new Graphics();
-
-    // Subtle ground shadow bar/ellipse under each tower
-    g.rect(1 * scale, 5 * scale, 14 * scale, 2 * scale).fill({ color: 0x09090b, alpha: 0.45 });
-    g.rect(3 * scale, 6 * scale, 10 * scale, 1 * scale).fill({ color: 0x09090b, alpha: 0.3 });
-
-    for (let i = 0; i < t.count; i++) {
-      const y = -i * 5;
-      // Subtle 1-pixel alternating horizontal stagger as the stack climbs
-      const sx = i % 2;
-
-      // Crisp 1px dark ink outline (chamfered pixel-brick silhouette)
-      px(g, sx + 1, y, 14, 1, 0x09090b, scale);
-      px(g, sx + 1, y + 5, 14, 1, 0x09090b, scale);
-      px(g, sx, y + 1, 1, 4, 0x09090b, scale);
-      px(g, sx + 15, y + 1, 1, 4, 0x09090b, scale);
-
-      // Top highlight rim, rich body fill, and bottom shadow edge
-      px(g, sx + 1, y + 1, 14, 1, c.rim, scale);
-      px(g, sx + 1, y + 2, 14, 2, c.fill, scale);
-      px(g, sx + 1, y + 4, 14, 1, c.shade, scale);
-
-      // 3 distinct casino edge stripes (left / center / right)
-      px(g, sx + 2, y + 1, 2, 3, c.stripe, scale);
-      px(g, sx + 7, y + 1, 2, 3, c.stripe, scale);
-      px(g, sx + 12, y + 1, 2, 3, c.stripe, scale);
-
-      // Top-chip specular highlight glint
-      if (i === t.count - 1) {
-        g.rect((sx + 4) * scale, (y + 1) * scale, 2 * scale, 1 * scale).fill({ color: 0xffffff, alpha: 0.55 });
-      }
-    }
-
-    g.position.set(offsetX, 0);
-    container.addChild(g);
-    offsetX += 18 * scale + 2;
-  }
+  towers.forEach((t, idx) => {
+    const tower = createCylinderChipTower(t.denom, t.count, scale);
+    tower.position.set(idx * (towerW + gap), 0);
+    container.addChild(tower);
+  });
 
   return container;
 }
@@ -247,7 +283,6 @@ export function createAvatarSprite(idx: number, scale = 4): Graphics {
   const g = new Graphics();
   const a = idx % 4;
   if (a === 0) {
-    // Cool Shades
     px(g, 0, 0, 8, 8, 0x8f2438, scale);
     px(g, 2, 1, 4, 1, 0xffd43b, scale);
     px(g, 1, 2, 6, 4, 0xf5cfa0, scale);
@@ -256,7 +291,6 @@ export function createAvatarSprite(idx: number, scale = 4): Graphics {
     px(g, 5, 3, 1, 1, 0xffd43b, scale);
     px(g, 1, 6, 6, 2, 0x09090b, scale);
   } else if (a === 1) {
-    // Crown Cat
     px(g, 0, 0, 8, 8, 0x115935, scale);
     px(g, 1, 1, 1, 2, 0xf7a048, scale);
     px(g, 6, 1, 1, 2, 0xf7a048, scale);
@@ -266,7 +300,6 @@ export function createAvatarSprite(idx: number, scale = 4): Graphics {
     px(g, 5, 4, 1, 1, 0x09090b, scale);
     px(g, 3, 5, 2, 1, 0xfaf3df, scale);
   } else if (a === 2) {
-    // High-Roller Hat
     px(g, 0, 0, 8, 8, 0x5c2414, scale);
     px(g, 2, 0, 4, 1, 0x8f4228, scale);
     px(g, 1, 1, 6, 1, 0xd4a017, scale);
@@ -276,7 +309,6 @@ export function createAvatarSprite(idx: number, scale = 4): Graphics {
     px(g, 2, 5, 4, 1, 0x5c2414, scale);
     px(g, 1, 6, 6, 2, 0x9e1b24, scale);
   } else {
-    // Lucky Frog
     px(g, 0, 0, 8, 8, 0x1e4d36, scale);
     px(g, 1, 1, 2, 2, 0x51cf66, scale);
     px(g, 5, 1, 2, 2, 0x51cf66, scale);
