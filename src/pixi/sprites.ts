@@ -1,11 +1,11 @@
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
 import type { Card, DealerMood } from '../shared/types';
 
-export const CHIP_COLORS: Record<number, { fill: number; rim: number; stripe: number }> = {
-  10:  { fill: 0xc92a2a, rim: 0xff8787, stripe: 0xfaf3df },
-  25:  { fill: 0x1971c2, rim: 0x74c0fc, stripe: 0xfaf3df },
-  100: { fill: 0x26262a, rim: 0x6b6b73, stripe: 0xffd43b },
-  500: { fill: 0xd99b00, rim: 0xffe066, stripe: 0x140504 }
+export const CHIP_COLORS: Record<number, { fill: number; rim: number; shade: number; stripe: number }> = {
+  10:  { fill: 0xc92a2a, rim: 0xff8787, shade: 0x8c1818, stripe: 0xfaf3df },
+  25:  { fill: 0x1971c2, rim: 0x74c0fc, shade: 0x0f4c8a, stripe: 0xfaf3df },
+  100: { fill: 0x26262a, rim: 0x6b6b73, shade: 0x121216, stripe: 0xffd43b },
+  500: { fill: 0xd99b00, rim: 0xffe066, shade: 0x996500, stripe: 0x140504 }
 };
 
 // Helper to draw crisp pixel blocks on a PixiJS Graphics object
@@ -179,7 +179,7 @@ export function createCardSprite(
 }
 
 /**
- * 3D Stacked Pixel Poker Chip Pile (breaks amount into visual towers of $500/$100/$25/$10 chips)
+ * 2D Stacked Pixel-Art Poker Chip Pile (breaks amount into visual towers of $500/$100/$25/$10 chips)
  */
 export function createChipPileSprite(amount: number, compact = false): Container {
   const container = new Container();
@@ -198,24 +198,43 @@ export function createChipPileSprite(amount: number, compact = false): Container
   let offsetX = 0;
 
   for (const t of towers) {
-    const c = CHIP_COLORS[t.denom];
+    const c = CHIP_COLORS[t.denom] ?? CHIP_COLORS[100];
     const g = new Graphics();
+
+    // Subtle ground shadow bar/ellipse under each tower
+    g.rect(1 * scale, 5 * scale, 14 * scale, 2 * scale).fill({ color: 0x09090b, alpha: 0.45 });
+    g.rect(3 * scale, 6 * scale, 10 * scale, 1 * scale).fill({ color: 0x09090b, alpha: 0.3 });
+
     for (let i = 0; i < t.count; i++) {
-      const y = -i * 4;
-      // Side rim
-      px(g, 1, y + 4, 14, 4, 0x09090b, scale);
-      px(g, 2, y + 4, 12, 3, c.fill, scale);
-      px(g, 4, y + 4, 2, 3, c.stripe, scale);
-      px(g, 10, y + 4, 2, 3, c.stripe, scale);
-      // Top face
-      px(g, 1, y, 14, 5, 0x09090b, scale);
-      px(g, 2, y + 1, 12, 3, c.rim, scale);
-      px(g, 4, y + 1, 8, 3, c.fill, scale);
-      px(g, 6, y + 2, 4, 1, c.stripe, scale);
+      const y = -i * 5;
+      // Subtle 1-pixel alternating horizontal stagger as the stack climbs
+      const sx = i % 2;
+
+      // Crisp 1px dark ink outline (chamfered pixel-brick silhouette)
+      px(g, sx + 1, y, 14, 1, 0x09090b, scale);
+      px(g, sx + 1, y + 5, 14, 1, 0x09090b, scale);
+      px(g, sx, y + 1, 1, 4, 0x09090b, scale);
+      px(g, sx + 15, y + 1, 1, 4, 0x09090b, scale);
+
+      // Top highlight rim, rich body fill, and bottom shadow edge
+      px(g, sx + 1, y + 1, 14, 1, c.rim, scale);
+      px(g, sx + 1, y + 2, 14, 2, c.fill, scale);
+      px(g, sx + 1, y + 4, 14, 1, c.shade, scale);
+
+      // 3 distinct casino edge stripes (left / center / right)
+      px(g, sx + 2, y + 1, 2, 3, c.stripe, scale);
+      px(g, sx + 7, y + 1, 2, 3, c.stripe, scale);
+      px(g, sx + 12, y + 1, 2, 3, c.stripe, scale);
+
+      // Top-chip specular highlight glint
+      if (i === t.count - 1) {
+        g.rect((sx + 4) * scale, (y + 1) * scale, 2 * scale, 1 * scale).fill({ color: 0xffffff, alpha: 0.55 });
+      }
     }
+
     g.position.set(offsetX, 0);
     container.addChild(g);
-    offsetX += 16 * scale + 2;
+    offsetX += 18 * scale + 2;
   }
 
   return container;

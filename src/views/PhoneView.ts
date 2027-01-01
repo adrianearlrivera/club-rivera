@@ -1,11 +1,11 @@
 import { jazzAudio } from '../audio/jazz';
 import type { Card, PrivatePlayerState, PublicTableState, ServerMessage } from '../shared/types';
 
-const CHIP_META: Record<number, { fill: string; rim: string; stripe: string }> = {
-  10:  { fill: '#c92a2a', rim: '#ff8787', stripe: '#faf3df' },
-  25:  { fill: '#1971c2', rim: '#74c0fc', stripe: '#faf3df' },
-  100: { fill: '#26262a', rim: '#6b6b73', stripe: '#ffd43b' },
-  500: { fill: '#d99b00', rim: '#ffe066', stripe: '#140504' }
+const CHIP_META: Record<number, { fill: string; rim: string; shade: string; stripe: string }> = {
+  10:  { fill: '#c92a2a', rim: '#ff8787', shade: '#8c1818', stripe: '#faf3df' },
+  25:  { fill: '#1971c2', rim: '#74c0fc', shade: '#0f4c8a', stripe: '#faf3df' },
+  100: { fill: '#26262a', rim: '#6b6b73', shade: '#121216', stripe: '#ffd43b' },
+  500: { fill: '#d99b00', rim: '#ffe066', shade: '#996500', stripe: '#140504' }
 };
 
 const AVATAR_SVGS = [
@@ -15,26 +15,39 @@ const AVATAR_SVGS = [
   `<svg width="32" height="32" viewBox="0 0 8 8"><rect width="8" height="8" fill="#1e4d36"/><rect x="1" y="1" width="2" height="2" fill="#51cf66"/><rect x="5" y="1" width="2" height="2" fill="#51cf66"/><rect x="1" y="2" width="1" height="1" fill="#09090b"/><rect x="6" y="2" width="1" height="1" fill="#09090b"/><rect x="1" y="3" width="6" height="4" fill="#2f9e44"/><rect x="2" y="5" width="4" height="1" fill="#09090b"/><rect x="2" y="6" width="4" height="2" fill="#b2f2bb"/></svg>`
 ];
 
+function renderPixelChipBrick(sx: number, y: number, c: { fill: string; rim: string; shade: string; stripe: string }, isTop: boolean): string {
+  return `
+    <rect x="${sx + 1}" y="${y}" width="14" height="1" fill="#09090b"/>
+    <rect x="${sx + 1}" y="${y + 5}" width="14" height="1" fill="#09090b"/>
+    <rect x="${sx}" y="${y + 1}" width="1" height="4" fill="#09090b"/>
+    <rect x="${sx + 15}" y="${y + 1}" width="1" height="4" fill="#09090b"/>
+    <rect x="${sx + 1}" y="${y + 1}" width="14" height="1" fill="${c.rim}"/>
+    <rect x="${sx + 1}" y="${y + 2}" width="14" height="2" fill="${c.fill}"/>
+    <rect x="${sx + 1}" y="${y + 4}" width="14" height="1" fill="${c.shade}"/>
+    <rect x="${sx + 2}" y="${y + 1}" width="2" height="3" fill="${c.stripe}"/>
+    <rect x="${sx + 7}" y="${y + 1}" width="2" height="3" fill="${c.stripe}"/>
+    <rect x="${sx + 12}" y="${y + 1}" width="2" height="3" fill="${c.stripe}"/>
+    ${isTop ? `<rect x="${sx + 4}" y="${y + 1}" width="2" height="1" fill="#ffffff" opacity="0.55"/>` : ''}
+  `;
+}
+
 function chipStackSvg(denom: number, count: number): string {
   const c = CHIP_META[denom] ?? CHIP_META[100];
-  const n = Math.max(1, Math.min(count, 5));
-  const h = 14 + (n - 1) * 4;
-  let discs = '';
+  const n = Math.max(1, Math.min(count, 6));
+  const baseBottomY = (n - 1) * 5;
+  const h = baseBottomY + 8;
+  let bricks = `
+    <rect x="1" y="${baseBottomY + 5}" width="14" height="2" fill="#09090b" opacity="0.45"/>
+    <rect x="3" y="${baseBottomY + 6}" width="10" height="1" fill="#09090b" opacity="0.3"/>
+  `;
   for (let i = 0; i < n; i++) {
-    const y = (n - 1 - i) * 4;
-    discs += `
-      <rect x="2" y="${y + 5}" width="16" height="4" fill="#09090b"/>
-      <rect x="3" y="${y + 5}" width="14" height="3" fill="${c.fill}"/>
-      <rect x="6" y="${y + 5}" width="2" height="3" fill="${c.stripe}"/>
-      <rect x="12" y="${y + 5}" width="2" height="3" fill="${c.stripe}"/>
-      <rect x="2" y="${y + 1}" width="16" height="5" fill="#09090b"/>
-      <rect x="3" y="${y + 2}" width="14" height="3" fill="${c.rim}"/>
-      <rect x="6" y="${y + 2}" width="8" height="3" fill="${c.fill}"/>
-      <rect x="8" y="${y + 3}" width="4" height="1" fill="${c.stripe}"/>
-    `;
+    const y = (n - 1 - i) * 5;
+    const sx = i % 2;
+    bricks += renderPixelChipBrick(sx, y, c, i === n - 1);
   }
-  const hPx = Math.round((h / 20) * 30);
-  return `<svg width="30" height="${hPx}" viewBox="0 0 20 ${h}">${discs}</svg>`;
+  const wPx = 32;
+  const hPx = Math.round((h / 17) * wPx);
+  return `<svg width="${wPx}" height="${hPx}" viewBox="0 0 17 ${h}" shape-rendering="crispEdges">${bricks}</svg>`;
 }
 
 function renderChipPile(amount: number): string {
@@ -52,24 +65,19 @@ function renderChipPile(amount: number): string {
 }
 
 function renderChipTapButton(denom: number): string {
-  const c = CHIP_META[denom];
+  const c = CHIP_META[denom] ?? CHIP_META[100];
+  const miniStack = `
+    <rect x="1" y="11" width="14" height="2" fill="#09090b" opacity="0.5"/>
+    <rect x="3" y="12" width="10" height="1" fill="#09090b" opacity="0.35"/>
+    ${renderPixelChipBrick(0, 6, c, false)}
+    ${renderPixelChipBrick(1, 1, c, true)}
+  `;
   return `
-    <button data-chip="${denom}" style="background:none; border:none; padding:0; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px;">
-      <svg width="48" height="48" viewBox="0 0 14 14" style="filter:drop-shadow(2px 3px 0 #09090b);">
-        <rect x="3" y="0" width="8" height="14" fill="#09090b"/>
-        <rect x="1" y="2" width="12" height="10" fill="#09090b"/>
-        <rect x="0" y="3" width="14" height="8" fill="#09090b"/>
-        <rect x="3" y="1" width="8" height="12" fill="${c.fill}"/>
-        <rect x="1" y="3" width="12" height="8" fill="${c.fill}"/>
-        <rect x="2" y="2" width="10" height="10" fill="${c.fill}"/>
-        <rect x="6" y="1" width="2" height="2" fill="${c.stripe}"/>
-        <rect x="6" y="11" width="2" height="2" fill="${c.stripe}"/>
-        <rect x="1" y="6" width="2" height="2" fill="${c.stripe}"/>
-        <rect x="11" y="6" width="2" height="2" fill="${c.stripe}"/>
-        <rect x="4" y="4" width="6" height="6" fill="${c.rim}"/>
-        <rect x="5" y="5" width="4" height="4" fill="${c.fill}"/>
+    <button data-chip="${denom}" style="background:none; border:none; padding:2px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px;">
+      <svg width="54" height="42" viewBox="0 0 17 14" shape-rendering="crispEdges" style="filter:drop-shadow(2px 3px 0 #09090b);">
+        ${miniStack}
       </svg>
-      <span style="font-size:11px; font-weight:800; color:#ffd43b; background:#09090b; padding:1px 5px;">+$${denom}</span>
+      <span style="font-size:11px; font-weight:900; color:#ffd43b; background:#09090b; border:2px solid ${c.rim}; padding:1px 6px; box-shadow:2px 2px 0 #09090b;">+$${denom}</span>
     </button>
   `;
 }

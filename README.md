@@ -1,5 +1,7 @@
 # Club Rivera
 
+**Play Live:** https://club-rivera.rivera-studio.workers.dev
+
 A Jackbox-style, dual-screen **64-bit pixel-art Texas Hold'em** game by **Rivera Studio** — built with **PixiJS v8**, **Web Audio API**, and **Cloudflare Workers + Durable Objects**.
 
 ## Features
